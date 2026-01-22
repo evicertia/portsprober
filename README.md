@@ -1,6 +1,8 @@
 # portsprober
 
-A Python script that generates Prometheus metrics for node-exporter's textfile collector, indicating whether specific ports on the local host are in LISTEN state.
+A single-file Python script that generates Prometheus metrics for node-exporter's textfile collector, indicating whether specific ports on the local host are in LISTEN state.
+
+**No external dependencies** - just Python 3.11+ standard library.
 
 ## Overview
 
@@ -26,73 +28,46 @@ node_listen{proto="tcp",port="9100",err="refused"} 1  # Port not listening (ERRO
 
 ## Requirements
 
-- Python 3.10 or higher
-- PyYAML (`pip install pyyaml`)
+- Python 3.11 or higher (no external dependencies)
 
 ## Installation
 
-Clone the repository and install dependencies:
+Simply copy `portsprober.py` to your target machine:
+
+```bash
+# Download or copy the single file
+curl -O https://raw.githubusercontent.com/your-org/portsprober/main/portsprober.py
+
+# Make it executable (optional)
+chmod +x portsprober.py
+```
+
+For development (includes pytest for testing):
 
 ```bash
 git clone https://github.com/your-org/portsprober.git
 cd portsprober
-pip install pyyaml
-
-# For development (includes pytest):
 pip install -e ".[dev]"
 ```
 
-## Development
-
-This project includes a Makefile for local development convenience.
-
-### Quick Start
-
-```bash
-# Show available targets
-make
-
-# Set up environment and install dependencies
-make install
-
-# Run tests
-make test
-
-# Build the package
-make build
-
-# Run the exporter locally
-make run
-```
-
-### Available Makefile Targets
-
-| Target | Description |
-|--------|-------------|
-| `help` | Show available targets (default) |
-| `venv` | Create virtual environment in `.venv/` |
-| `install` | Install package in editable mode with dev dependencies |
-| `test` | Run pytest |
-| `test-verbose` | Run pytest in verbose mode |
-| `build` | Build Python package into `dist/` |
-| `clean` | Remove `.venv/`, build artifacts, and caches |
-| `run` | Run exporter locally, output to `/tmp/node_listen.prom` |
-
-The `run` target executes the exporter with the sample configuration (`config/ports.yml`) and writes output to `/tmp/node_listen.prom` with verbose logging enabled.
-
 ## Configuration
 
-Create a YAML configuration file listing the ports to check:
+Create a TOML configuration file listing the ports to check:
 
-```yaml
-# config/ports.yml
-checks:
-  - proto: tcp
-    port: 22
-  - proto: tcp
-    port: 9100
-  - proto: tcp
-    port: 443
+```toml
+# config/ports.toml
+
+[[check]]
+proto = "tcp"
+port = 22
+
+[[check]]
+proto = "tcp"
+port = 9100
+
+[[check]]
+proto = "tcp"
+port = 443
 ```
 
 ### Configuration Schema
@@ -108,16 +83,16 @@ checks:
 
 ```bash
 # Output to stdout (default)
-python src/main.py
+python portsprober.py -c config/ports.toml
 
-# Or using module syntax
-python -m src
+# Or if made executable
+./portsprober.py -c config/ports.toml
 ```
 
 ### Command-Line Options
 
 ```
-usage: node-listen-exporter [-h] [-c CONFIG] [-o OUTPUT] [-t TIMEOUT] [-v]
+usage: portsprober [-h] [-c CONFIG] [-o OUTPUT] [-t TIMEOUT] [-v]
 
 Check if configured ports are listening on localhost and generate
 Prometheus metrics for node-exporter textfile collector.
@@ -125,7 +100,7 @@ Prometheus metrics for node-exporter textfile collector.
 options:
   -h, --help            show this help message and exit
   -c CONFIG, --config CONFIG
-                        Path to YAML configuration file (default: config/ports.yml)
+                        Path to TOML configuration file (default: config/ports.toml)
   -o OUTPUT, --output OUTPUT
                         Path to output .prom file. If not specified, metrics are
                         written to stdout. When specified, uses atomic write.
@@ -138,17 +113,17 @@ options:
 
 ```bash
 # Use custom config file
-python src/main.py --config /etc/portsprober/ports.yml
+python portsprober.py --config /etc/portsprober/ports.toml
 
 # Write to file (atomic write)
-python src/main.py --output /var/lib/node_exporter/textfile_collector/node_listen.prom
+python portsprober.py --output /var/lib/node_exporter/textfile_collector/node_listen.prom
 
 # Custom timeout and verbose logging
-python src/main.py --timeout 2.0 --verbose
+python portsprober.py --timeout 2.0 --verbose
 
 # Full example with all options
-python src/main.py \
-  --config /etc/portsprober/ports.yml \
+python portsprober.py \
+  --config /etc/portsprober/ports.toml \
   --output /var/lib/node_exporter/textfile_collector/node_listen.prom \
   --timeout 1.5 \
   --verbose
@@ -202,8 +177,8 @@ Use cron or a systemd timer to run the script periodically:
 
 ```bash
 # Run every minute
-* * * * * /usr/bin/python3 /opt/portsprober/src/main.py \
-  --config /etc/portsprober/ports.yml \
+* * * * * /usr/bin/python3 /opt/portsprober/portsprober.py \
+  --config /etc/portsprober/ports.toml \
   --output /var/lib/node_exporter/textfile_collector/node_listen.prom
 ```
 
@@ -217,8 +192,8 @@ Description=Port Listener Check for Prometheus
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 /opt/portsprober/src/main.py \
-  --config /etc/portsprober/ports.yml \
+ExecStart=/usr/bin/python3 /opt/portsprober/portsprober.py \
+  --config /etc/portsprober/ports.toml \
   --output /var/lib/node_exporter/textfile_collector/node_listen.prom
 User=prometheus
 ```
@@ -265,6 +240,41 @@ ALERT PortDown
     description = "{{ $labels.proto }}/{{ $labels.port }} has been down for more than 5 minutes. Error: {{ $labels.err }}"
   }
 ```
+
+## Development
+
+This project includes a Makefile for local development convenience.
+
+### Quick Start
+
+```bash
+# Show available targets
+make
+
+# Set up environment and install dependencies
+make install
+
+# Run tests
+make test
+
+# Run the exporter locally
+make run
+```
+
+### Available Makefile Targets
+
+| Target | Description |
+|--------|-------------|
+| `help` | Show available targets (default) |
+| `venv` | Create virtual environment in `.venv/` |
+| `install` | Install package in editable mode with dev dependencies |
+| `test` | Run pytest |
+| `test-verbose` | Run pytest in verbose mode |
+| `build` | Build Python package into `dist/` |
+| `clean` | Remove `.venv/`, build artifacts, and caches |
+| `run` | Run exporter locally, output to `/tmp/node_listen.prom` |
+
+The `run` target executes the exporter with the sample configuration (`config/ports.toml`) and writes output to `/tmp/node_listen.prom` with verbose logging enabled.
 
 ## Running Tests
 

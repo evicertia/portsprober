@@ -8,17 +8,19 @@ These tests verify end-to-end functionality including:
 
 import socket
 import socketserver
-import sys
 import threading
-from io import StringIO
-from pathlib import Path
 
 import pytest
 
-from src.checker import check_port, run_checks
-from src.config import CheckConfig, load_config
-from src.main import atomic_write, main
-from src.metrics import render_metrics
+from portsprober import (
+    CheckConfig,
+    atomic_write,
+    check_port,
+    load_config,
+    main,
+    render_metrics,
+    run_checks,
+)
 
 
 class EphemeralTCPServer:
@@ -155,12 +157,12 @@ class TestEndToEnd:
     def test_full_workflow_with_listening_port(self, tcp_server, tmp_path):
         """Test the full workflow: config -> check -> metrics."""
         # Create config file
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {tcp_server.port}
+[[check]]
+proto = "tcp"
+port = {tcp_server.port}
 """
         )
 
@@ -184,12 +186,12 @@ checks:
         unused_port = find_unused_port()
 
         # Create config file
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {unused_port}
+[[check]]
+proto = "tcp"
+port = {unused_port}
 """
         )
 
@@ -214,12 +216,12 @@ class TestCLI:
 
     def test_cli_stdout_output(self, tcp_server, tmp_path, capsys):
         """Test CLI writes to stdout when no --output specified."""
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {tcp_server.port}
+[[check]]
+proto = "tcp"
+port = {tcp_server.port}
 """
         )
 
@@ -232,13 +234,13 @@ checks:
 
     def test_cli_file_output(self, tcp_server, tmp_path):
         """Test CLI writes to file when --output specified."""
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         output_file = tmp_path / "output.prom"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {tcp_server.port}
+[[check]]
+proto = "tcp"
+port = {tcp_server.port}
 """
         )
 
@@ -253,7 +255,7 @@ checks:
 
     def test_cli_missing_config_file(self, tmp_path, capsys):
         """Test CLI returns error when config file is missing."""
-        exit_code = main(["--config", str(tmp_path / "nonexistent.yml")])
+        exit_code = main(["--config", str(tmp_path / "nonexistent.toml")])
 
         assert exit_code == 1
         captured = capsys.readouterr()
@@ -261,12 +263,12 @@ checks:
 
     def test_cli_invalid_config(self, tmp_path, capsys):
         """Test CLI returns error when config is invalid."""
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             """
-checks:
-  - proto: invalid
-    port: 22
+[[check]]
+proto = "invalid"
+port = 22
 """
         )
 
@@ -278,12 +280,12 @@ checks:
 
     def test_cli_verbose_mode(self, tcp_server, tmp_path, capsys):
         """Test CLI verbose mode logs to stderr."""
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {tcp_server.port}
+[[check]]
+proto = "tcp"
+port = {tcp_server.port}
 """
         )
 
@@ -296,12 +298,12 @@ checks:
 
     def test_cli_custom_timeout(self, tcp_server, tmp_path, capsys):
         """Test CLI accepts custom timeout."""
-        config_file = tmp_path / "ports.yml"
+        config_file = tmp_path / "ports.toml"
         config_file.write_text(
             f"""
-checks:
-  - proto: tcp
-    port: {tcp_server.port}
+[[check]]
+proto = "tcp"
+port = {tcp_server.port}
 """
         )
 

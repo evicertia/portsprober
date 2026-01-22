@@ -6,8 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.checker import CheckResult, check_port, normalize_error, run_checks
-from src.config import CheckConfig
+from portsprober import CheckConfig, CheckResult, check_port, normalize_error, run_checks
 
 
 class TestNormalizeError:
@@ -78,7 +77,7 @@ class TestCheckPort:
             err="unsupported_proto",
         )
 
-    @patch("src.checker.socket.create_connection")
+    @patch("portsprober.socket.create_connection")
     def test_successful_connection(self, mock_create_connection):
         """Test successful TCP connection."""
         mock_socket = MagicMock()
@@ -90,7 +89,7 @@ class TestCheckPort:
         mock_create_connection.assert_called_once_with(("127.0.0.1", 22), timeout=1.0)
         mock_socket.close.assert_called_once()
 
-    @patch("src.checker.socket.create_connection")
+    @patch("portsprober.socket.create_connection")
     def test_connection_refused(self, mock_create_connection):
         """Test connection refused error."""
         mock_create_connection.side_effect = ConnectionRefusedError("refused")
@@ -99,7 +98,7 @@ class TestCheckPort:
 
         assert result == CheckResult(proto="tcp", port=12345, ok=False, err="refused")
 
-    @patch("src.checker.socket.create_connection")
+    @patch("portsprober.socket.create_connection")
     def test_connection_timeout(self, mock_create_connection):
         """Test connection timeout error."""
         mock_create_connection.side_effect = socket.timeout("timed out")
@@ -108,7 +107,7 @@ class TestCheckPort:
 
         assert result == CheckResult(proto="tcp", port=12345, ok=False, err="timeout")
 
-    @patch("src.checker.socket.create_connection")
+    @patch("portsprober.socket.create_connection")
     def test_timeout_passed_to_socket(self, mock_create_connection):
         """Test that timeout parameter is passed to socket."""
         mock_socket = MagicMock()
@@ -122,7 +121,7 @@ class TestCheckPort:
 class TestRunChecks:
     """Tests for run_checks function."""
 
-    @patch("src.checker.check_port")
+    @patch("portsprober.check_port")
     def test_run_multiple_checks(self, mock_check_port):
         """Test running checks for multiple configurations."""
         mock_check_port.side_effect = [
@@ -141,7 +140,7 @@ class TestRunChecks:
         assert results[0] == CheckResult(proto="tcp", port=22, ok=True, err="")
         assert results[1] == CheckResult(proto="tcp", port=80, ok=False, err="refused")
 
-    @patch("src.checker.check_port")
+    @patch("portsprober.check_port")
     def test_timeout_passed_to_all_checks(self, mock_check_port):
         """Test that timeout is passed to all checks."""
         mock_check_port.return_value = CheckResult(
