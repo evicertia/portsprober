@@ -1,0 +1,11 @@
+# Port check configuration for node-exporter listen ports monitor
+# Each check defines a protocol and port to verify on localhost.
+#
+# proto: Protocol to check (currently only "tcp" is supported)
+# port: Port number (1-65535)
+
+checks:
+  - proto: tcp
+    port: 22
+  - proto: tcp
+    port: 9100
