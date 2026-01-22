@@ -42,6 +42,44 @@ pip install pyyaml
 pip install -e ".[dev]"
 ```
 
+## Development
+
+This project includes a Makefile for local development convenience.
+
+### Quick Start
+
+```bash
+# Show available targets
+make
+
+# Set up environment and install dependencies
+make install
+
+# Run tests
+make test
+
+# Build the package
+make build
+
+# Run the exporter locally
+make run
+```
+
+### Available Makefile Targets
+
+| Target | Description |
+|--------|-------------|
+| `help` | Show available targets (default) |
+| `venv` | Create virtual environment in `.venv/` |
+| `install` | Install package in editable mode with dev dependencies |
+| `test` | Run pytest |
+| `test-verbose` | Run pytest in verbose mode |
+| `build` | Build Python package into `dist/` |
+| `clean` | Remove `.venv/`, build artifacts, and caches |
+| `run` | Run exporter locally, output to `/tmp/node_listen.prom` |
+
+The `run` target executes the exporter with the sample configuration (`config/ports.yml`) and writes output to `/tmp/node_listen.prom` with verbose logging enabled.
+
 ## Configuration
 
 Create a YAML configuration file listing the ports to check:
@@ -231,6 +269,10 @@ ALERT PortDown
 ## Running Tests
 
 ```bash
+# Using Make (recommended)
+make test
+
+# Or manually:
 # Install dev dependencies
 pip install -e ".[dev]"
 
