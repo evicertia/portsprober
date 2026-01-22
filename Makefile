@@ -47,6 +47,6 @@ clean:
 	rm -rf *.egg-info/ src/*.egg-info/
 
 run: install
-	$(VENV_PYTHON) -m src --config config/ports.yml --output /tmp/node_listen.prom --verbose
+	$(VENV_PYTHON) portsprober.py --config config/ports.toml --output /tmp/node_listen.prom --verbose
 	@echo "Output written to /tmp/node_listen.prom"
 	@cat /tmp/node_listen.prom

@@ -2,8 +2,7 @@
 
 import pytest
 
-from src.checker import CheckResult
-from src.metrics import escape_label_value, render_metric_line, render_metrics
+from portsprober import CheckResult, escape_label_value, render_metric_line, render_metrics
 
 
 class TestEscapeLabelValue:

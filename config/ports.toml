@@ -1,0 +1,13 @@
+# Port check configuration for portsprober
+# Each [[check]] entry defines a protocol and port to verify on localhost.
+#
+# proto: Protocol to check (currently only "tcp" is supported)
+# port: Port number (1-65535)
+
+[[check]]
+proto = "tcp"
+port = 22
+
+[[check]]
+proto = "tcp"
+port = 9100
